@@ -30,10 +30,14 @@ struct Block: ButtonStyle {
     var gold: Color { skin == "Color" ? Color(red:1,green:0.79,blue:0.21) : paper }
     var pink: Color { skin == "Color" ? Color(red:1,green:0.68,blue:0.87) : paper }
     var recipe: Recipe { s.recipe }
+    // Draw the shadow behind the panel so SwiftUI never shadows its text or controls.
+    var panelShadow: some View {
+        Rectangle().fill(ink).offset(x: 3, y: 3).allowsHitTesting(false)
+    }
     func box<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         VStack(alignment:.leading,spacing:10,content:content)
             .padding(12).frame(maxWidth:.infinity,alignment:.leading)
-            .background(paper).border(ink,width:2).shadow(color:ink,radius:0,x:3,y:3)
+            .background(paper).border(ink,width:2).background(panelShadow)
     }
     var sidebar: some View {
         VStack(alignment:.leading,spacing:14) {
@@ -64,7 +68,7 @@ struct Block: ButtonStyle {
                 Text("Audio, vídeo, imágenes o carpetas").font(.caption)
             }.frame(maxWidth:.infinity).padding(.vertical,12)
         }.buttonStyle(Block(fill:hover ? mint : gold,ink:ink))
-            .shadow(color:ink,radius:0,x:3,y:3)
+            .background(panelShadow)
             .dropDestination(for:URL.self) { urls,_ in
                 guard !s.busy else { return false }
                 s.add(urls)
