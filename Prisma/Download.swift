@@ -1,5 +1,26 @@
 import Foundation
 
+struct DownloadResult: Identifiable {
+    let url: URL
+    let source: SourceAudio?
+    let format: String?
+    var id: URL { url }
+
+    var output: String {
+        switch format {
+        case "WAV 16": return "WAV de 16 bits"
+        case "WAV 24": return "WAV de 24 bits"
+        default: return format ?? "Original"
+        }
+    }
+
+    var warning: String? {
+        guard let source, source.lossy, let format,
+              ["WAV 16", "WAV 24", "AIFF", "FLAC"].contains(format) else { return nil }
+        return "Guardar en \(output) no recupera el detalle perdido al comprimir en \(source.name)."
+    }
+}
+
 enum Download {
     private static func address(_ text: String) throws -> URL {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -14,7 +35,7 @@ enum Download {
 
     // A nil recipe saves the downloaded media without transcoding.
     static func save(_ link: String, into folder: URL, recipe: Recipe?,
-                     status: @escaping @MainActor (String) -> Void) async throws -> URL {
+                     status: @escaping @MainActor (String) -> Void) async throws -> DownloadResult {
         let url = try address(link)
         let fm = FileManager.default
         let stage = folder.appendingPathComponent(".prisma-\(UUID().uuidString)", isDirectory: true)
@@ -24,9 +45,17 @@ enum Download {
         let audio = recipe?.mode == .audio || recipe?.mode == .extract
         let file = try await fetch(url, in: stage, audio: audio, status: status)
         try Task.checkCancellation()
+        var source: SourceAudio?
+        let images = ["avif", "bmp", "gif", "heic", "heif", "jpeg", "jpg", "png", "tif", "tiff", "webp"]
+        if recipe?.mode != .image && !images.contains(file.pathExtension.lowercased()) {
+            await status("Analizando el audio de origen…")
+            source = try await SourceAudio.inspect(file)
+            try Task.checkCancellation()
+        }
         if let recipe {
             await status("Convirtiendo a \(recipe.format)…")
-            return try await Engine.convert(file, into: folder, recipe: recipe)
+            let result = try await Engine.convert(file, into: folder, recipe: recipe)
+            return DownloadResult(url: result, source: source, format: recipe.format)
         }
         // Restrict unconverted downloads to known media extensions.
         let media = Set("aac ac3 aif aiff alac avi avif bmp caf eac3 flac flv gif heic heif jpeg jpg m4a m4v mka mkv mov mp3 mp4 mpeg mpg mts oga ogg ogv opus png tif tiff ts wav webm webp wma wmv 3gp".split(separator: " ").map(String.init))
@@ -35,7 +64,8 @@ enum Download {
         }
         let title = file.deletingPathExtension().lastPathComponent
             .trimmingCharacters(in: CharacterSet(charactersIn: ". ").union(.controlCharacters))
-        return try Engine.save(file, into: folder, base: title.isEmpty ? "Prisma" : title)
+        let result = try Engine.save(file, into: folder, base: title.isEmpty ? "Prisma" : title)
+        return DownloadResult(url: result, source: source, format: nil)
     }
 
     private static func fetch(_ url: URL, in stage: URL, audio: Bool,

@@ -32,6 +32,6 @@ for tool in "$app/Helpers/yt-dlp" "$app/Helpers/deno"; do
   "$tool" --version
 done
 cp Info.plist "$app/"
-swiftc -O -swift-version 5 -target arm64-apple-macos13.0 Engine.swift Download.swift Studio.swift Prisma.swift -o "$app/MacOS/Prisma"
+swiftc -O -swift-version 5 -target arm64-apple-macos13.0 Engine.swift SourceAudio.swift Download.swift Studio.swift Prisma.swift -o "$app/MacOS/Prisma"
 codesign --force --sign - build/Prisma.app
 codesign --verify --deep --strict build/Prisma.app

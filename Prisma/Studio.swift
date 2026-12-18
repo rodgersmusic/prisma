@@ -24,7 +24,7 @@ struct Item: Identifiable {
     @Published var completed = 0
     private var job: Task<Void,Never>?
     @Published var original = false
-    @Published var downloads: [URL] = []
+    @Published var downloads: [DownloadResult] = []
     @Published var downloadStatus = "Listo"
     var current: Int? { queue.firstIndex { $0.id == selected } }
 
@@ -107,9 +107,9 @@ struct Item: Identifiable {
                 let result = try await Download.save(input, into: destination, recipe: plan) { text in
                     self.downloadStatus = text
                 }
-                downloads.removeAll { $0 == result }
+                downloads.removeAll { $0.url == result.url }
                 downloads.insert(result, at: 0)
-                downloadStatus = "Guardado · \(result.lastPathComponent)"
+                downloadStatus = "Guardado · \(result.url.lastPathComponent)"
                 link = ""
             } catch {
                 downloadStatus = Task.isCancelled ? "Descarga cancelada" : error.localizedDescription

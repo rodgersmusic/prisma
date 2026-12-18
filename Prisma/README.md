@@ -1,4 +1,4 @@
-# Prisma 0.2 · Descarga y conversión
+# Prisma 0.3 · Descarga y conversión
 
 Para macOS 13 o posterior en un Mac con Apple Silicon. La aplicación incluye FFmpeg, yt-dlp y Deno. La conversión de archivos locales funciona sin conexión.
 
@@ -8,6 +8,10 @@ Para macOS 13 o posterior en un Mac con Apple Silicon. La aplicación incluye FF
 2. Elige **Audio** para obtener solo el sonido, incluso desde un vídeo. Selecciona WAV 24, WAV 16, FLAC, MP3, AIFF, M4A, AAC u OPUS. En **Vídeo** puedes elegir MP4, MOV, MKV o WEBM. **Imagen** guarda un fotograma. **Original** conserva el formato descargado sin recodificar. Si hay dos pistas separadas, el descargador puede unirlas.
 3. Pulsa la carpeta para elegir el destino. Por defecto se usa Descargas. Pulsa **Descargar en FLAC** o el botón del formato elegido. Puedes cancelar mientras se procesa.
 4. **Finder** muestra el resultado. El historial solo dura la sesión. Los archivos permanecen en disco y los nombres repetidos se numeran.
+
+En **Descargas**, cada canción muestra el códec del audio recibido, su tasa media, la frecuencia de muestreo y los canales cuando están disponibles. Prisma analiza la primera pista de audio antes de convertirla. La media se calcula con los bytes y la duración de sus paquetes, sin contar el vídeo, la carátula o las etiquetas.
+
+Por ejemplo, si eliges WAV de 24 bits y recibes un MP3 a 320 kb/s, la ficha indica **Origen · MP3 · 320 kb/s de media** y **Salida · WAV de 24 bits**. La tasa describe el archivo recibido. Por sí sola no mide la fidelidad de la grabación ni permite saber si hubo conversiones anteriores.
 
 La opción **Auto** mantiene la frecuencia de origen cuando el códec lo permite. WAV y FLAC evitan una nueva compresión con pérdida. No recuperan detalle descartado por la fuente.
 

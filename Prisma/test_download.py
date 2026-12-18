@@ -21,7 +21,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
 
-def run(url, fmt, destination, success=True):
+def run(url, fmt, destination, success=True, expected=(), absent=()):
     p = subprocess.run(["build/Test/MacOS/DownloadCheck", url, fmt, destination],
                        capture_output=True, text=True, timeout=45)
     assert not list(destination.glob(".prisma-*")), "Archivos temporales sin borrar"
@@ -29,17 +29,47 @@ def run(url, fmt, destination, success=True):
         assert p.returncode == 1, (p.stdout, p.stderr)
         return
     assert p.returncode == 0, (p.stdout, p.stderr)
+    for phrase in expected:
+        assert phrase in p.stdout, p.stdout
+    for phrase in absent:
+        assert phrase not in p.stdout, p.stdout
     result = Path(p.stdout.splitlines()[-1])
     assert result.is_file() and result.parent.samefile(destination)
-    print(fmt, result.name, flush=True)
+    print(p.stdout, flush=True)
     return result
 
 
+def audio_fixtures(root):
+    for name, flags in [
+        ("music.mp3", ["-c:a", "libmp3lame", "-b:a", "320k"]),
+        ("variable.webm", ["-c:a", "libopus", "-vbr", "on", "-b:a", "96k"]),
+        ("lossless.wav", ["-c:a", "pcm_s16le"]),
+    ]:
+        subprocess.run(["build/Test/Helpers/ffmpeg", "-v", "error", "-f", "lavfi",
+                        "-i", "sine=frequency=440:sample_rate=44100:duration=3",
+                        "-ac", "2", *flags, root / name], check=True)
+
+
+def check_quality(base, folder):
+    wav = run(base + "/music.mp3", "WAV 24", folder, expected=(
+        "Origen · MP3 · 320 kb/s de media", "44,1 kHz · Estéreo · Con pérdida",
+        "Salida · WAV de 24 bits", "no recupera el detalle perdido"))
+    assert wav.suffix == ".wav"
+    run(base + "/music.mp3", "Original", folder,
+        expected=("Origen · MP3 · 320 kb/s de media", "Salida · Original"), absent=("no recupera",))
+    run(base + "/lossless.wav", "FLAC", folder,
+        expected=("Origen · PCM 16 bits · 1411 kb/s de media", "Salida · FLAC"),
+        absent=("Con pérdida", "no recupera"))
+    run(base + "/variable.webm", "WAV 16", folder,
+        expected=("Origen · Opus · ", "kb/s de media", "48 kHz", "Salida · WAV de 16 bits"))
+
+
 def check(base, source, folder):
+    check_quality(base, folder)
     page = base + "/player.html"
     original = run(base + "/sample.mp4", "Original", folder)
     assert original.read_bytes() == source.read_bytes()
-    wav24 = run(page, "WAV 24", folder)
+    wav24 = run(page, "WAV 24", folder, expected=("Origen · AAC · ", "kb/s de media", "Con pérdida"))
     wav16 = run(page, "WAV 16", folder)
     assert wav16 != wav24 and wav16.stem.endswith(" (1)")
     for path, codec in [(wav24, "pcm_s24le"), (wav16, "pcm_s16le"),
@@ -75,6 +105,7 @@ with tempfile.TemporaryDirectory() as directory:
     (root / "player.html").write_text(
         '<html><title>Prisma de prueba</title><video controls>'
         '<source src="/sample.mp4" type="video/mp4"></video></html>')
+    audio_fixtures(root)
     output = root / "Mis descargas"
     output.mkdir()
     handler = functools.partial(Handler, directory=directory)

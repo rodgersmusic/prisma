@@ -61,6 +61,8 @@ struct Problem: LocalizedError {
 
 enum Engine {
     static let fm = FileManager.default
+    static let ffmpeg = Bundle.main.executableURL!.deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("Helpers/ffmpeg")
     static func stop(_ process: Process) async {
         // Some downloaders spawn helpers or ignore SIGTERM while blocked on I/O.
         let pid = process.processIdentifier
@@ -92,9 +94,8 @@ enum Engine {
             throw Problem("HEIC requiere ImageIO en macOS.")
 #endif
         } else {
-            let tool = Bundle.main.executableURL!.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Helpers/ffmpeg")
             let process = Process()
-            process.executableURL = tool
+            process.executableURL = ffmpeg
             process.arguments = r.arguments(source, tmp)
             let log = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             guard fm.createFile(atPath: log.path, contents: nil) else { throw Problem("Sin espacio temporal.") }

@@ -26,7 +26,13 @@ import Foundation
             interrupt.resume()
             defer { interrupt.cancel() }
             let result = try await job.value
-            print(result.path)
+            if let source = result.source {
+                print(source.summary)
+                print(source.details)
+            }
+            print("Salida · \(result.output)")
+            if let warning = result.warning { print(warning) }
+            print(result.url.path)
         } catch is CancellationError {
             exit(130)
         } catch {

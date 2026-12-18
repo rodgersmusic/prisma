@@ -164,6 +164,29 @@ struct Block: ButtonStyle {
                 .font(.caption).fixedSize(horizontal: false, vertical: true)
         }
     }
+    func downloadRow(_ result: DownloadResult) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(result.url.lastPathComponent).lineLimit(2).truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading).help(result.url.path)
+                Button("Finder") { NSWorkspace.shared.activateFileViewerSelecting([result.url]) }
+            }
+            if let source = result.source {
+                Text(source.summary)
+                    .padding(.horizontal, 6).padding(.vertical, 4)
+                    .background(mint).border(ink, width: 1)
+                if !source.details.isEmpty { Text(source.details).font(.callout) }
+            } else if let format = result.format, Mode.audio.formats.contains(format) {
+                Text("Calidad de origen no disponible").font(.callout)
+            }
+            Text("Salida · \(result.output)")
+            if let warning = result.warning {
+                Text(warning).font(.callout)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(10).border(ink, width: 1)
+    }
     var history: some View {
         VStack(spacing: 12) {
             HStack {
@@ -184,12 +207,8 @@ struct Block: ButtonStyle {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 8) {
-                            ForEach(s.downloads, id: \.self) { file in
-                                HStack {
-                                    Text(file.lastPathComponent).lineLimit(2).truncationMode(.middle)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    Button("Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-                                }.padding(9).border(ink, width: 1).help(file.path)
+                            ForEach(s.downloads) { result in
+                                downloadRow(result)
                             }
                         }.padding(8)
                     }

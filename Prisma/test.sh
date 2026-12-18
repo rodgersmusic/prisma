@@ -16,9 +16,9 @@ done
 tool=build/Test/Helpers/ffmpeg
 "$tool" -loglevel error -f lavfi -i testsrc2=size=128x128:rate=25 -f lavfi -i sine=frequency=440 -t 1 -c:v libx264 -c:a aac "$folder/sample.mp4"
 "$tool" -loglevel error -i "$folder/sample.mp4" -frames:v 1 "$folder/sample.png"
-swiftc -frontend -parse -swift-version 5 Engine.swift Download.swift Studio.swift Prisma.swift
+swiftc -frontend -parse -swift-version 5 Engine.swift SourceAudio.swift Download.swift Studio.swift Prisma.swift
 swiftc -swift-version 5 -module-cache-path build/cache Engine.swift Check.swift -o build/Test/MacOS/Check
-swiftc -swift-version 5 -module-cache-path build/cache Engine.swift Download.swift DownloadCheck.swift -o build/Test/MacOS/DownloadCheck
+swiftc -swift-version 5 -module-cache-path build/cache Engine.swift SourceAudio.swift Download.swift DownloadCheck.swift -o build/Test/MacOS/DownloadCheck
 build/Test/MacOS/Check "$folder"
 for f in "$folder"/*; do
   if [[ $f == *.heic ]]; then sips -g pixelWidth "$f"
